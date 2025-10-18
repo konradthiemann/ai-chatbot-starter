@@ -18,7 +18,7 @@ import {
 } from "react";
 import { toast } from "sonner";
 import { useLocalStorage, useWindowSize } from "usehooks-ts";
-import { saveChatModelAsCookie } from "@/app/(chat)/actions";
+import { saveChatModelAsCookie, saveTeacherModeAsCookie } from "@/app/(chat)/actions";
 import { SelectItem } from "@/components/ui/select";
 import { useFeatureFlags } from "@/hooks/use-feature-flags";
 import { chatModels } from "@/lib/ai/models";
@@ -69,6 +69,8 @@ function PureMultimodalInput({
   selectedModelId,
   onModelChange,
   usage,
+  teacherMode = false,
+  onTeacherModeChange,
 }: {
   chatId: string;
   input: string;
@@ -85,6 +87,8 @@ function PureMultimodalInput({
   selectedModelId: string;
   onModelChange?: (modelId: string) => void;
   usage?: AppUsage;
+  teacherMode?: boolean;
+  onTeacherModeChange?: (enabled: boolean) => void;
 }) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const { width } = useWindowSize();
@@ -212,6 +216,24 @@ function PureMultimodalInput({
     }),
     [usage]
   );
+
+  const [optimisticTeacherMode, setOptimisticTeacherMode] = useState<boolean>(teacherMode);
+
+  useEffect(() => {
+    setOptimisticTeacherMode(teacherMode);
+  }, [teacherMode]);
+
+  const toggleTeacherMode = useCallback(() => {
+    const next = !optimisticTeacherMode;
+    setOptimisticTeacherMode(next);
+    onTeacherModeChange?.(next);
+    if (typeof window !== "undefined") {
+      localStorage.setItem("teacher-mode", next ? "on" : "off");
+    }
+    startTransition(() => {
+      saveTeacherModeAsCookie(next ? "on" : "off");
+    });
+  }, [optimisticTeacherMode, onTeacherModeChange]);
 
   const handleFileChange = useCallback(
     async (event: ChangeEvent<HTMLInputElement>) => {
@@ -362,6 +384,26 @@ function PureMultimodalInput({
               onModelChange={onModelChange}
               selectedModelId={selectedModelId}
             />
+            <button
+              type="button"
+              onClick={toggleTeacherMode}
+              className={cn(
+                "ml-1 hidden h-8 items-center gap-1 rounded-lg border-0 bg-background px-2 text-foreground shadow-none transition-colors hover:bg-accent sm:flex",
+                optimisticTeacherMode && "bg-accent text-foreground"
+              )}
+              title="Explain like I'm 5 (Teacher Mode)"
+              aria-pressed={optimisticTeacherMode}
+            >
+              <span className="font-medium text-xs">Teacher Mode</span>
+              <span
+                className={cn(
+                  "rounded-full px-1 text-[10px]",
+                  optimisticTeacherMode ? "bg-blue-600 text-white" : "bg-muted text-foreground/70"
+                )}
+              >
+                {optimisticTeacherMode ? "On" : "Off"}
+              </span>
+            </button>
           </PromptInputTools>
 
           {status === "submitted" ? (
