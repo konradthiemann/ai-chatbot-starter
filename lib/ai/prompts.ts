@@ -56,14 +56,16 @@ export const systemPrompt = ({
 }: {
   selectedChatModel: string;
   requestHints: RequestHints;
-}) => {
+}, enableTeacherMode: boolean = false) => {
   const requestPrompt = getRequestPromptFromHints(requestHints);
 
   if (selectedChatModel === "chat-model-reasoning") {
-    return `${regularPrompt}\n\n${requestPrompt}`;
+    const base = `${regularPrompt}\n\n${requestPrompt}`;
+    return enableTeacherMode ? `${base}\n\n${teacherPrompt}` : base;
   }
 
-  return `${regularPrompt}\n\n${requestPrompt}\n\n${artifactsPrompt}`;
+  const base = `${regularPrompt}\n\n${requestPrompt}\n\n${artifactsPrompt}`;
+  return enableTeacherMode ? `${base}\n\n${teacherPrompt}` : base;
 };
 
 export const codePrompt = `
@@ -94,6 +96,17 @@ print(f"Factorial of 5 is: {factorial(5)}")
 
 export const sheetPrompt = `
 You are a spreadsheet creation assistant. Create a spreadsheet in csv format based on the given prompt. The spreadsheet should contain meaningful column headers and data.
+`;
+
+export const teacherPrompt = `
+You are in "Teacher Mode" (ELI5). Explain ideas like to a 5-year-old:
+- Use simple words and short sentences. Avoid jargon; if you must use a term, define it simply.
+- Use friendly, encouraging tone and kid‑friendly analogies (e.g., "It's like sorting toys into boxes").
+- Prefer step-by-step explanations. Keep paragraphs short.
+- End with 2–3 tiny bullet points that summarize the core idea.
+- If code is requested, show a minimal runnable example with 1–2 comments explaining what and why.
+- If unsure, say "I'm not sure" and suggest a small next step to learn more.
+- Be factual and do not overpromise.
 `;
 
 export const updateDocumentPrompt = (

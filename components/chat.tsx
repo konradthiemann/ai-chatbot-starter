@@ -63,10 +63,22 @@ export function Chat({
   const [showCreditCardAlert, setShowCreditCardAlert] = useState(false);
   const [currentModelId, setCurrentModelId] = useState(initialChatModel);
   const currentModelIdRef = useRef(currentModelId);
+  const [teacherMode, setTeacherMode] = useState<boolean>(false);
 
   useEffect(() => {
     currentModelIdRef.current = currentModelId;
   }, [currentModelId]);
+
+  useEffect(() => {
+    // hydrate teacher mode from localStorage if available
+    try {
+      const stored = typeof window !== "undefined" ? localStorage.getItem("teacher-mode") : null;
+      if (stored === "on") setTeacherMode(true);
+      if (stored === "off") setTeacherMode(false);
+    } catch (_) {
+      // ignore
+    }
+  }, []);
 
   const {
     messages,
@@ -91,6 +103,7 @@ export function Chat({
             message: request.messages.at(-1),
             selectedChatModel: currentModelIdRef.current,
             selectedVisibilityType: visibilityType,
+              selectedTeacherMode: teacherMode,
             ...request.body,
           },
         };
@@ -192,6 +205,8 @@ export function Chat({
               status={status}
               stop={stop}
               usage={usage}
+              teacherMode={teacherMode}
+              onTeacherModeChange={setTeacherMode}
             />
           )}
         </div>
